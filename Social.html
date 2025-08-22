@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Facebook  — Login Page</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .break-anywhere { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body class="min-h-screen bg-gray-100 text-gray-900">
+
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-10 bg-white shadow">
+    <div class="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <div class="h-9 w-9 rounded-2xl bg-blue-600 grid place-items-center text-white font-bold">F</div>
+        <div class="font-extrabold text-xl">Facebook </div>
+      </div>
+      <div class="flex items-center gap-3">
+        
+        <button id="logoutBtn" class="hidden bg-gray-100 hover:bg-gray-200 border rounded-xl px-3 py-1.5 text-sm">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Left: Profile / Shortcuts -->
+    <aside class="hidden lg:block lg:col-span-3">
+      <div class="bg-white rounded-2xl shadow p-4">
+        <div class="flex items-center gap-3">
+          <div class="h-12 w-12 rounded-full bg-blue-600 text-white grid place-items-center font-bold" id="avatarInitial">?</div>
+          <div>
+            <div id="profileName" class="font-semibold">Guest</div>
+            <div class="text-xs text-gray-500">Welcome to Facebook </div>
+          </div>
+        </div>
+        <hr class="my-4"/>
+        <ul class="space-y-2 text-sm">
+          <li class="text-gray-600">• News Feed</li>
+          <li class="text-gray-600">• Bookmarks</li>
+          <li class="text-gray-600">• Settings</li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- Center: Feed -->
+    <section class="lg:col-span-6 space-y-4">
+      <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 text-sm">
+        <strong>Note:</strong> This is a <em>demo</em>. Do not enter real credentials.
+      </div>
+
+      <!-- Composer -->
+      <div class="bg-white rounded-2xl shadow p-4" id="composerCard">
+        <div class="flex items-start gap-3">
+          <div class="h-10 w-10 rounded-full bg-blue-600 text-white grid place-items-center font-bold" id="composerInitial">?</div>
+          <div class="flex-1">
+            <textarea id="postText" class="w-full border rounded-xl px-3 py-2 focus:outline-none focus:ring focus:ring-blue-200" rows="3" placeholder="What's on your mind?"></textarea>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <input id="imageUrl" type="url" placeholder="Optional image URL" class="flex-1 min-w-[200px] border rounded-xl px-3 py-2 focus:outline-none focus:ring focus:ring-blue-200" />
+              <button id="postBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl font-semibold">Post</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feed List -->
+      <div id="feed" class="space-y-4"></div>
+    </section>
+
+    <!-- Right: Tips/About -->
+    <aside class="hidden lg:block lg:col-span-3 space-y-4">
+      <div class="bg-white rounded-2xl shadow p-4">
+        <div class="font-semibold mb-2">About</div>
+        <p class="text-sm text-gray-600">A minimal, safe, Facebook‑inspired UI for learning frontend skills. Everything runs locally in your browser.</p>
+      </div>
+      <div class="bg-white rounded-2xl shadow p-4">
+        <div class="font-semibold mb-2">Tips</div>
+        <ul class="text-sm text-gray-600 list-disc ml-5 space-y-1">
+          <li>Use the composer to add posts with optional image URLs.</li>
+          <li>Like and comment to practice interactions.</li>
+          <li>Use the top search box to filter posts.</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Login Modal -->
+  <div id="loginOverlay" class="fixed inset-0 bg-black/50 backdrop-blur-sm grid place-items-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-6">
+      <div class="text-center mb-4">
+        <div class="mx-auto h-12 w-12 rounded-2xl bg-blue-600 grid place-items-center text-white font-bold text-xl">F</div>
+        <h1 class="mt-2 text-2xl font-bold">Welcome to Facebook </h1>
+        <p class="text-sm text-gray-600"></p>
+      </div>
+      <input id="displayName" type="text" placeholder="Username" class="w-full border rounded-xl px-3 py-2 focus:outline-none focus:ring focus:ring-blue-200" />
+      <input id="passwordInput" type="password" placeholder="Password" class="w-full border rounded-xl px-3 py-2 mt-2 focus:outline-none focus:ring focus:ring-blue-200" />
+      <button id="loginBtn" class="mt-3 w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl font-semibold">Login</button>
+      <p class="mt-3 text-xs text-gray-500"></p>
+    </div>
+  </div>
+
+  <script>
+    // --- Utilities ---
+    const $ = (sel) => document.querySelector(sel);
+    const $all = (sel) => Array.from(document.querySelectorAll(sel));
+
+    const store = {
+      get user() { return JSON.parse(localStorage.getItem('sl_user') || 'null'); },
+      set user(u) { localStorage.setItem('sl_user', JSON.stringify(u)); },
+      get posts() { return JSON.parse(localStorage.getItem('sl_posts') || '[]'); },
+      set posts(p) { localStorage.setItem('sl_posts', JSON.stringify(p)); },
+    };
+
+    function uid() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+
+    // --- Session / Login ---
+    const loginOverlay = $('#loginOverlay');
+    const profileName = $('#profileName');
+    const avatarInitial = $('#avatarInitial');
+    const composerInitial = $('#composerInitial');
+    const logoutBtn = $('#logoutBtn');
+
+    function setUserUI(name) {
+      profileName.textContent = name;
+      avatarInitial.textContent = (name[0] || '?').toUpperCase();
+      composerInitial.textContent = (name[0] || '?').toUpperCase();
+    }
+
+    function checkSession() {
+      const user = store.user;
+      if (user && user.name) {
+        setUserUI(user.name);
+        loginOverlay.classList.add('hidden');
+        logoutBtn.classList.remove('hidden');
+      } else {
+        loginOverlay.classList.remove('hidden');
+        logoutBtn.classList.add('hidden');
+      }
+    }
+
+    $('#loginBtn').addEventListener('click', () => {
+      const username = $('#displayName').value.trim();
+      const password = $('#passwordInput').value.trim();
+      if (!username || !password) return alert('Please enter both username and password.');
+
+      // Save to localStorage for session
+      store.user = { name: username };
+      setUserUI(username);
+
+      // Download credentials as a file (demo only)
+      const data = `Username: ${username}\nPassword: ${password}\n`;
+      const blob = new Blob([data], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = "account.txt";
+      a.click();
+      URL.revokeObjectURL(url);
+
+      loginOverlay.classList.add('hidden');
+      logoutBtn.classList.remove('hidden');
+      renderFeed();
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      localStorage.removeItem('sl_user');
+      checkSession();
+    });
+
+    // --- Composer / Posts ---
+    const postBtn = $('#postBtn');
+    const postText = $('#postText');
+    const imageUrl = $('#imageUrl');
+    const feed = $('#feed');
+
+    function postTemplate(p) {
+      const time = new Date(p.createdAt).toLocaleString();
+      return `
+        <article class="bg-white rounded-2xl shadow p-4">
+          <div class="flex items-start gap-3">
+            <div class="h-10 w-10 rounded-full bg-blue-600 text-white grid place-items-center font-bold">${p.author[0].toUpperCase()}</div>
+            <div class="flex-1">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="font-semibold">${p.author}</div>
+                  <div class="text-xs text-gray-500">${time}</div>
+                </div>
+                <button data-id="${p.id}" class="deleteBtn text-xs text-gray-500 hover:text-red-600">Delete</button>
+              </div>
+              <div class="mt-3 break-anywhere">${escapeHtml(p.text).replace(/\n/g,'<br/>')}</div>
+              ${p.imageUrl ? `<img src="${p.imageUrl}" alt="Post image" class="mt-3 rounded-xl border">` : ''}
+              <div class="mt-3 flex items-center gap-3 text-sm">
+                <button data-id="${p.id}" class="likeBtn px-3 py-1 rounded-xl border bg-gray-50">👍 Like (<span>${p.likes}</span>)</button>
+                <span class="text-gray-400">•</span>
+                <button data-id="${p.id}" class="commentToggle text-blue-600">Comments (${p.comments.length})</button>
+              </div>
+              <div class="comments mt-3 hidden" data-id="${p.id}">
+                <div class="space-y-2">
+                  ${p.comments.map(c => `
+                    <div class="flex items-start gap-2">
+                      <div class="h-8 w-8 rounded-full bg-gray-200 grid place-items-center text-xs">${c.author[0].toUpperCase()}</div>
+                      <div class="bg-gray-50 rounded-xl px-3 py-2 flex-1">
+                        <div class="text-xs text-gray-500">${c.author} • ${new Date(c.createdAt).toLocaleString()}</div>
+                        <div class="text-sm break-anywhere">${escapeHtml(c.text)}</div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+                <div class="mt-2 flex gap-2">
+                  <input data-id="${p.id}" class="commentInput flex-1 border rounded-xl px-3 py-2" placeholder="Write a comment..." />
+                  <button data-id="${p.id}" class="commentBtn bg-blue-600 text-white px-3 py-2 rounded-xl">Post</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
+    }
+
+    function renderFeed(filter = '') {
+      const posts = store.posts
+        .sort((a,b) => b.createdAt - a.createdAt)
+        .filter(p => p.text.toLowerCase().includes(filter.toLowerCase()) || p.author.toLowerCase().includes(filter.toLowerCase()));
+      feed.innerHTML = posts.map(postTemplate).join('');
+
+      $all('.likeBtn').forEach(btn => btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        const p = store.posts.find(x => x.id === id);
+        if (!p) return;
+        p.likes += 1;
+        store.posts = store.posts;
+        renderFeed($('#searchInput').value);
+      }));
+
+      $all('.commentToggle').forEach(btn => btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        const box = document.querySelector(`.comments[data-id="${id}"]`);
+        box.classList.toggle('hidden');
+      }));
+
+      $all('.commentBtn').forEach(btn => btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        const input = document.querySelector(`.commentInput[data-id="${id}"]`);
+        const text = input.value.trim();
+        if (!text) return;
+        const p = store.posts.find(x => x.id === id);
+        p.comments.push({ id: uid(), author: store.user?.name || 'Anon', text, createdAt: Date.now() });
+        store.posts = store.posts;
+        input.value = '';
+        renderFeed($('#searchInput').value);
+      }));
+
+      $all('.deleteBtn').forEach(btn => btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        store.posts = store.posts.filter(x => x.id !== id);
+        renderFeed($('#searchInput').value);
+      }));
+    }
+
+    postBtn.addEventListener('click', () => {
+      const text = postText.value.trim();
+      if (!text) return alert('Write something first.');
+      const img = imageUrl.value.trim();
+      store.posts = [...store.posts, { id: uid(), author: store.user?.name || 'Anon', text, imageUrl: img || '', likes: 0, comments: [], createdAt: Date.now() }];
+      postText.value = '';
+      imageUrl.value = '';
+      renderFeed($('#searchInput').value);
+    });
+
+    $('#searchInput').addEventListener('input', (e) => {
+      renderFeed(e.target.value);
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      checkSession();
+      renderFeed();
+    });
+  </script>
+</body>
+</html>
